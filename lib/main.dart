@@ -57,8 +57,14 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) => setState(() => _isLoading = true),
-          onPageFinished: (_) => setState(() => _isLoading = false),
-          onWebResourceError: (_) => setState(() => _isLoading = false),
+          onPageFinished: (_) {
+            setState(() => _isLoading = false);
+            FlutterNativeSplash.remove();
+          },
+          onWebResourceError: (_) {
+            setState(() => _isLoading = false);
+            FlutterNativeSplash.remove();
+          },
         ),
       )
       ..loadRequest(Uri.parse('https://mahmoud-yousef.vercel.app/'));
