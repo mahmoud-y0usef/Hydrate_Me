@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 void main() {
-  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+  WidgetsFlutterBinding.ensureInitialized();
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.black,
@@ -14,6 +16,7 @@ void main() {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
+
   runApp(const MyApp());
 }
 
@@ -46,36 +49,109 @@ class WebViewScreen extends StatefulWidget {
 
 class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
+  late final Widget _webView;
+
   bool _isLoading = true;
+  bool _hasMainFrameError = false;
+  Timer? _loadingGuardTimer;
+
+  static const String _url = 'https://mahmoud-yousef.vercel.app/';
 
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
+    _initWebView();
+    _startLoadingGuard();
+  }
+
+  void _initWebView() {
+    final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageStarted: (_) => setState(() => _isLoading = true),
-          onPageFinished: (_) {
-            setState(() => _isLoading = false);
-            FlutterNativeSplash.remove();
+          onPageStarted: (_) {
+            if (!mounted) return;
+            setState(() {
+              _isLoading = true;
+              _hasMainFrameError = false;
+            });
           },
-          onWebResourceError: (_) {
-            setState(() => _isLoading = false);
-            FlutterNativeSplash.remove();
+          onPageFinished: (_) {
+            if (!mounted) return;
+            _loadingGuardTimer?.cancel();
+            setState(() {
+              _isLoading = false;
+            });
+          },
+          onWebResourceError: (error) {
+            if (!mounted) return;
+
+            if (error.isForMainFrame ?? true) {
+              _loadingGuardTimer?.cancel();
+              setState(() {
+                _isLoading = false;
+                _hasMainFrameError = true;
+              });
+            }
           },
         ),
       )
-      ..loadRequest(Uri.parse('https://mahmoud-yousef.vercel.app/'));
+      ..loadRequest(Uri.parse(_url));
+
+    _controller = controller;
+
+    if (controller.platform is AndroidWebViewController) {
+      AndroidWebViewController.enableDebugging(true);
+
+      final params = AndroidWebViewWidgetCreationParams(
+        controller: controller.platform,
+        displayWithHybridComposition: true,
+      );
+
+      _webView = WebViewWidget.fromPlatformCreationParams(params: params);
+    } else {
+      _webView = WebViewWidget(controller: controller);
+    }
   }
 
-  Future<bool> _onWillPop() async {
-    if (await _controller.canGoBack()) {
+  void _startLoadingGuard() {
+    _loadingGuardTimer?.cancel();
+    _loadingGuardTimer = Timer(const Duration(seconds: 20), () {
+      if (!mounted) return;
+      if (_isLoading) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _hasMainFrameError = false;
+    });
+
+    _startLoadingGuard();
+    await _controller.loadRequest(Uri.parse(_url));
+  }
+
+  Future<void> _handleBack() async {
+    final canGoBack = await _controller.canGoBack();
+    if (canGoBack) {
       await _controller.goBack();
-      return false;
+    } else {
+      await SystemNavigator.pop();
     }
-    return true;
+  }
+
+  @override
+  void dispose() {
+    _loadingGuardTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -84,30 +160,69 @@ class _WebViewScreenState extends State<WebViewScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
-          final canGoBack = await _controller.canGoBack();
-          if (canGoBack) {
-            await _controller.goBack();
-          } else {
-            if (context.mounted) {
-              SystemNavigator.pop();
-            }
-          }
+          await _handleBack();
         }
       },
       child: Scaffold(
         backgroundColor: Colors.black,
         body: Stack(
           children: [
-            WebViewWidget(controller: _controller),
+            Positioned.fill(child: _webView),
+
             if (_isLoading)
-              Container(
-                color: Colors.black,
-                child: Center(
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black,
+                  alignment: Alignment.center,
                   child: Image.asset(
                     'assets/images/mahmoud.png',
                     width: 200,
                     height: 200,
                     fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+
+            if (_hasMainFrameError)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.wifi_off_rounded,
+                          size: 56,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Failed to load the website',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Check your connection and try again.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton(
+                          onPressed: _reload,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
