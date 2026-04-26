@@ -1,16 +1,42 @@
-# portfolio_app
+# HydrateMe 💧
 
-A new Flutter project.
+تطبيق تذكير بشرب الماء يساعدك على البقاء رطباً طوال اليوم من خلال واجهة بسيطة وسهلة الاستخدام وتنبيهات مخصصة.
 
-## Getting Started
+## لقطات من التطبيق (Screenshots)
 
-This project is a starting point for a Flutter application.
+| الواجهة الرئيسية | إضافة ماء | التقدم اليومي | الإعدادات |
+| :---: | :---: | :---: | :---: |
+| ![Home Screen](Screenshot_20260428_020231.png) | ![Add Water](Screenshot_20260428_020250.png) | ![Progress](Screenshot_20260428_020302.png) | ![Settings](Screenshot_20260428_020311.png) |
 
-A few resources to get you started if this is your first Flutter project:
+## المميزات
+- تتبع كمية الماء اليومية.
+- إعدادات مخصصة للهدف اليومي.
+- نظام تنبيهات ذكي لتذكيرك بالشرب.
+- واجهة مستخدم عصرية وبسيطة.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## سياسة الخصوصية (Privacy Policy)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+آخر تحديث: 27 إبريل 2026
+
+### 1. مقدمة
+نشكرك لاستخدام تطبيق HydrateMe. نحن نولي أهمية كبيرة لخصوصيتك ونؤكد أن التطبيق لا يجمع أي بيانات شخصية دون إذنك.
+
+### 2. البيانات التي لا نجمعها
+تطبيق HydrateMe لا يقوم بجمع أو تخزين أي معلومات شخصية مثل الاسم، البريد الإلكتروني، أو الموقع الجغرافي. جميع بيانات الاستخدام (مثل عدد مرات شرب الماء) تُخزن محليًا على جهازك فقط.
+
+### 3. التخزين المحلي
+جميع بياناتك (مثل سجل الشرب، الإعدادات) تُحفظ فقط على جهازك ولا يتم إرسالها إلى أي خوادم خارجية.
+
+### 4. الأذونات المطلوبة
+قد يحتاج التطبيق إلى بعض الأذونات مثل:
+- إرسال الإشعارات (لتذكيرك بشرب الماء)
+- صلاحية التخزين (لحفظ البيانات محليًا)
+جميع الأذونات اختيارية وتُستخدم فقط لتحسين تجربتك.
+
+### 5. التغييرات على السياسة
+قد نقوم بتحديث سياسة الخصوصية من وقت لآخر. سيتم إعلامك بأي تغييرات عبر هذه الصفحة.
+
+### 6. اتصل بنا
+لأي استفسار أو طلب متعلق بالخصوصية، يرجى التواصل عبر:
+
+[ملفي الشخصي على لينكدإن](https://www.linkedin.com/in/mahmoud-yousef-13284020b)

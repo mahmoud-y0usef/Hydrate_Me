@@ -92,7 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('Enable Reminders'),
             subtitle: const Text('Receive notifications to drink water'),
             value: _notificationsEnabled,
-            activeThumbColor: Colors.blue,
+            activeColor: Colors.blue,
             onChanged: (value) {
               setState(() => _notificationsEnabled = value);
             },
@@ -185,20 +185,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Reminder Interval'),
-        content: RadioGroup<int>(
-          groupValue: _interval,
-          onChanged: (val) {
-            if (val != null) {
-              setState(() => _interval = val);
-              Navigator.pop(context);
-            }
-          },
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [1, 2, 3, 4].map((hour) {
               return RadioListTile<int>(
                 title: Text('Every $hour hour(s)'),
                 value: hour,
+                groupValue: _interval,
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _interval = val);
+                    Navigator.pop(context);
+                  }
+                },
               );
             }).toList(),
           ),
