@@ -1,4 +1,4 @@
-package com.example.hydrateme
+package com.hydrateme.rar.it
 
 import io.flutter.embedding.android.FlutterActivity
 
