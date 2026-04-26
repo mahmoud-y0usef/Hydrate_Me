@@ -1,27 +1,26 @@
-# portfolio_app
+# سياسة الخصوصية
 
-A new Flutter project.
+آخر تحديث: 27 إبريل 2026
 
-## Getting Started
+## 1. مقدمة
+نشكرك لاستخدام تطبيق Hydrate Me. نحن نولي أهمية كبيرة لخصوصيتك ونؤكد أن التطبيق لا يجمع أي بيانات شخصية دون إذنك.
 
-This project is a starting point for a Flutter application.
+## 2. البيانات التي لا نجمعها
+تطبيق Hydrate Me لا يقوم بجمع أو تخزين أي معلومات شخصية مثل الاسم، البريد الإلكتروني، أو الموقع الجغرافي. جميع بيانات الاستخدام (مثل عدد مرات شرب الماء) تُخزن محليًا على جهازك فقط.
 
-A few resources to get you started if this is your first Flutter project:
+## 3. التخزين المحلي
+جميع بياناتك (مثل سجل الشرب، الإعدادات) تُحفظ فقط على جهازك ولا يتم إرسالها إلى أي خوادم خارجية.
 
+## 4. الأذونات المطلوبة
+قد يحتاج التطبيق إلى بعض الأذونات مثل:
+- إرسال الإشعارات (لتذكيرك بشرب الماء)
+- صلاحية التخزين (لحفظ البيانات محليًا)
+جميع الأذونات اختيارية وتُستخدم فقط لتحسين تجربتك.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## 5. التغييرات على السياسة
+قد نقوم بتحديث سياسة الخصوصية من وقت لآخر. سيتم إعلامك بأي تغييرات عبر هذه الصفحة.
 
----
+## 6. اتصل بنا
+لأي استفسار أو طلب متعلق بالخصوصية، يرجى التواصل عبر:
 
-## سياسة الخصوصية
-يمكنك الاطلاع على سياسة الخصوصية الخاصة بالتطبيق من خلال [privacy-policy.md](privacy/privacy-policy.md)
-
----
-
-## تواصل معي
-[ملفي الشخصي على لينكدإن](https://www.linkedin.com/in/YOUR-LINKEDIN-USERNAME)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+[ملفي الشخصي على لينكدإن](https://www.linkedin.com/in/mahmoud-yousef-13284020b)
