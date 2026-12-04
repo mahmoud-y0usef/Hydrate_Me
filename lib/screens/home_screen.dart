@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import '../services/water_store.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -10,41 +13,52 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int _dailyGoal = 2000;
-  int _currentIntake = 0;
-  late SharedPreferences _prefs;
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  WaterStore? _store;
+  String? _shownDay;
+  Timer? _dayTimer;
+
+  int get _dailyGoal => _store?.dailyGoal ?? WaterStore.defaultGoal;
+  int get _currentIntake => _store?.todayIntake ?? 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadData();
+    // Repaint once the date changes while the screen stays open.
+    _dayTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_store != null && _store!.today != _shownDay) _refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _dayTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
   }
 
   Future<void> _loadData() async {
-    _prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _dailyGoal = _prefs.getInt('dailyGoal') ?? 2000;
-      
-      // Check if it's a new day to reset intake
-      String? lastDate = _prefs.getString('lastDate');
-      String today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-      
-      if (lastDate != today) {
-        _currentIntake = 0;
-        _prefs.setInt('currentIntake', 0);
-        _prefs.setString('lastDate', today);
-      } else {
-        _currentIntake = _prefs.getInt('currentIntake') ?? 0;
-      }
-    });
+    final store = await WaterStore.open();
+    if (!mounted) return;
+    _store = store;
+    _refresh();
+  }
+
+  void _refresh() {
+    if (!mounted || _store == null) return;
+    setState(() => _shownDay = _store!.today);
   }
 
   Future<void> _addWater(int amount) async {
-    setState(() {
-      _currentIntake += amount;
-      _prefs.setInt('currentIntake', _currentIntake);
-    });
+    await _store?.addWater(amount);
+    _refresh();
   }
 
   void _resetIntake() {
@@ -59,12 +73,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              setState(() {
-                _currentIntake = 0;
-                _prefs.setInt('currentIntake', 0);
-              });
+            onPressed: () async {
               Navigator.pop(context);
+              await _store?.resetToday();
+              _refresh();
             },
             child: const Text('Reset', style: TextStyle(color: Colors.red)),
           ),
@@ -92,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 context,
                 MaterialPageRoute(builder: (context) => const SettingsScreen()),
               );
-              _loadData(); // Reload data when returning from settings
+              _refresh(); // Goal may have changed in settings
             },
           ),
         ],
@@ -168,6 +180,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 30),
+            if (_store != null)
+              _HistoryCard(
+                days: _store!.lastSevenDays(),
+                streak: _store!.streak(),
+              ),
+            const SizedBox(height: 10),
             TextButton.icon(
               onPressed: _resetIntake,
               icon: const Icon(Icons.refresh, color: Colors.grey),
@@ -188,6 +206,8 @@ class _HomeScreenState extends State<HomeScreen> {
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 4,
           autofocus: true,
           decoration: const InputDecoration(hintText: 'e.g., 250'),
         ),
@@ -195,8 +215,8 @@ class _HomeScreenState extends State<HomeScreen> {
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
-              int? amount = int.tryParse(controller.text);
-              if (amount != null && amount > 0) {
+              final amount = int.tryParse(controller.text.trim());
+              if (amount != null && amount > 0 && amount <= 5000) {
                 _addWater(amount);
               }
               Navigator.pop(context);
@@ -246,6 +266,77 @@ class _QuickAddButton extends StatelessWidget {
         const SizedBox(height: 8),
         Text('$amount ml', style: const TextStyle(fontWeight: FontWeight.w500)),
       ],
+    );
+  }
+}
+
+class _HistoryCard extends StatelessWidget {
+  final List<MapEntry<DateTime, DayRecord>> days;
+  final int streak;
+
+  const _HistoryCard({required this.days, required this.streak});
+
+  @override
+  Widget build(BuildContext context) {
+    const barMaxHeight = 80.0;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('Last 7 days',
+                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+              const Spacer(),
+              const Icon(Icons.local_fire_department, color: Colors.orange, size: 20),
+              const SizedBox(width: 4),
+              Text(
+                streak == 1 ? '1 day streak' : '$streak day streak',
+                style: TextStyle(color: Colors.grey.shade800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: days.map((e) {
+              final rec = e.value;
+              final ratio = rec.goal > 0 ? (rec.intake / rec.goal).clamp(0.0, 1.0) : 0.0;
+              return Expanded(
+                child: Column(
+                  children: [
+                    Container(
+                      height: barMaxHeight,
+                      alignment: Alignment.bottomCenter,
+                      child: FractionallySizedBox(
+                        heightFactor: ratio == 0 ? 0.03 : ratio,
+                        widthFactor: 0.55,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: rec.goalMet ? Colors.blue : Colors.blue.shade200,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      DateFormat.E().format(e.key),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 }
