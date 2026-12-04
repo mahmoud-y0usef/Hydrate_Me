@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/notification_service.dart';
+import '../services/water_store.dart';
 import 'package:permission_handler/permission_handler.dart';
+
+const privacyPolicyUrl = 'https://mahmoud-y0usef.github.io/Hydrate_Me/privacy/';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -29,7 +34,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadSettings() async {
     _prefs = await SharedPreferences.getInstance();
     setState(() {
-      _dailyGoal = _prefs.getInt('dailyGoal') ?? 2000;
+      _dailyGoal = WaterStore.clampGoal(
+          _prefs.getInt('dailyGoal') ?? WaterStore.defaultGoal);
       _notificationsEnabled = _prefs.getBool('notificationsEnabled') ?? true;
       _startHour = _prefs.getInt('startHour') ?? 8;
       _endHour = _prefs.getInt('endHour') ?? 22;
@@ -38,7 +44,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _saveSettings() async {
-    await _prefs.setInt('dailyGoal', _dailyGoal);
+    final store = await WaterStore.open();
+    await store.setGoal(_dailyGoal);
     await _prefs.setBool('notificationsEnabled', _notificationsEnabled);
     await _prefs.setInt('startHour', _startHour);
     await _prefs.setInt('endHour', _endHour);
@@ -121,8 +128,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSectionHeader('Privacy & App'),
           ListTile(
             title: const Text('Privacy Policy'),
+            subtitle: const Text('Opens in your browser'),
             leading: const Icon(Icons.privacy_tip_outlined),
-            onTap: _showPrivacyPolicy,
+            trailing: const Icon(Icons.open_in_new),
+            onTap: _openPrivacyPolicy,
           ),
           const SizedBox(height: 30),
           ElevatedButton(
@@ -155,27 +164,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showGoalDialog() {
     final controller = TextEditingController(text: _dailyGoal.toString());
+    String? error;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Daily Goal'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(suffixText: 'ml'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              setState(() {
-                _dailyGoal = int.tryParse(controller.text) ?? 2000;
-              });
-              Navigator.pop(context);
-            },
-            child: const Text('Set'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Daily Goal'),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 4,
+            autofocus: true,
+            decoration: InputDecoration(
+              suffixText: 'ml',
+              helperText: '${WaterStore.minGoal}–${WaterStore.maxGoal} ml',
+              errorText: error,
+            ),
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () {
+                final value = int.tryParse(controller.text.trim());
+                if (value == null ||
+                    value < WaterStore.minGoal ||
+                    value > WaterStore.maxGoal) {
+                  setDialogState(() => error =
+                      'Enter a number from ${WaterStore.minGoal} to ${WaterStore.maxGoal}');
+                  return;
+                }
+                setState(() => _dailyGoal = value);
+                Navigator.pop(context);
+              },
+              child: const Text('Set'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -238,19 +263,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showPrivacyPolicy() {
-    showAboutDialog(
-      context: context,
-      applicationName: 'HydrateMe',
-      applicationVersion: '1.0.0',
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 15),
-          child: Text(
-            'HydrateMe is committed to your privacy. We do not collect, share, or store any of your personal data on external servers. All data, including your daily goal and water intake progress, is stored locally on your device using shared preferences.',
-          ),
-        ),
-      ],
-    );
+  Future<void> _openPrivacyPolicy() async {
+    bool ok;
+    try {
+      ok = await launchUrl(
+        Uri.parse(privacyPolicyUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open: $privacyPolicyUrl')),
+      );
+    }
   }
 }
